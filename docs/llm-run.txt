@@ -1,0 +1,25 @@
+# Live run: specialists on a local model
+
+$ SPECIALIST_MODEL=qwen2.5:3b python triage.py start INC-2041   (2026-12-02 19:58 CT)
+  [metrics] (qwen2.5:3b) The checkout API error rate has significantly increased, reaching 6.8% and 7.2%, indicating a potential service issue.
+  [deploys] (qwen2.5:3b) The deployment to the 'payments-gateway' service in version 'v2.14.0' at 11:58, which involved lowering the connection pool from 50 to 5, may have contributed to the checkout-api error rate increase above 5%.
+  [logs] (qwen2.5:3b) The checkout-api error rate is high due to frequent timeouts and retries, indicating issues with the payment client and retry storm.
+  root cause (specialists name: checkout-api, payment client, payments-gateway; the deploy diff decides); 2 gated fixes proposed
+  findings from: ['deploys', 'logs', 'metrics']; waiting on: ['payments', 'checkout']; next: ('gate_payments', 'gate_checkout')
+$ python status_page.py --once > docs/status-page.html   (read-only snapshot while waiting)
+$ python triage.py approve INC-2041 payments
+  findings from: ['deploys', 'logs', 'metrics']; waiting on: ['checkout']; next: ('gate_checkout',)
+$ python triage.py approve INC-2041 checkout
+  runbook published: runbooks/inc-2041.md
+  findings from: ['deploys', 'logs', 'metrics']; waiting on: nothing; next: ()
+
+# Runbook INC-2041: checkout-api error rate above 5%
+
+## Findings
+- **deploys** (qwen2.5:3b): The deployment to the 'payments-gateway' service in version 'v2.14.0' at 11:58, which involved lowering the connection pool from 50 to 5, may have contributed to the checkout-api error rate increase above 5%.
+- **logs** (qwen2.5:3b): The checkout-api error rate is high due to frequent timeouts and retries, indicating issues with the payment client and retry storm.
+- **metrics** (qwen2.5:3b): The checkout API error rate has significantly increased, reaching 6.8% and 7.2%, indicating a potential service issue.
+
+## Gated fixes
+- [APPROVED] (checkout) Cap checkout retries at 2 with jitter to stop the retry storm
+- [APPROVED] (payments) Roll back payments-gateway to v2.13.x (restore pool size 50)

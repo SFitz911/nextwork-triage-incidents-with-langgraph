@@ -1,0 +1,9 @@
+{
+  "INC-2041": {
+    "title": "checkout-api error rate above 5%",
+    "service": "checkout-api",
+    "logs": ["12:01:07 ERROR payment client timeout after 3000ms (payments-gateway)", "12:01:09 ERROR payment client timeout after 3000ms", "12:01:15 WARN retry storm: 480 retries/min"],
+    "deploys": [{"service": "payments-gateway", "version": "v2.14.0", "at": "11:58", "change": "lowered connection pool from 50 to 5"}],
+    "metrics": {"checkout_error_rate": [0.4, 0.5, 6.8, 7.2], "payments_p99_ms": [180, 190, 3020, 3100], "cpu_checkout": [41, 43, 44, 42]}
+  }
+}

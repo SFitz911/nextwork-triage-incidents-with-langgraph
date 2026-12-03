@@ -1,0 +1,38 @@
+$ PYTHON=/workspace/nextwork-portfolio/.venv/bin/python bash demo.sh && /workspace/nextwork-portfolio/.venv/bin/python -m pytest -q -p no:cacheprovider test_triage.py
+
+== start with the metrics specialist crashing ==
+  [logs] (rules) 2 payment-client timeouts and a retry storm
+  [deploys] (rules) payments-gateway v2.14.0 deployed at 11:58: lowered connection pool from 50 to 5
+  !! metrics specialist crashed (simulated). Completed work is checkpointed; run `resume`.
+  findings from: ['deploys', 'logs']; waiting on: nothing; next: ('specialist',)
+
+== resume: only metrics reruns ==
+  [metrics] (rules) payments p99 up 17x while checkout CPU is flat: dependency, not capacity
+  root cause (all specialists agree: payments-gateway); 2 gated fixes proposed
+  findings from: ['deploys', 'logs', 'metrics']; waiting on: ['payments', 'checkout']; next: ('gate_payments', 'gate_checkout')
+
+== payments approves ==
+  findings from: ['deploys', 'logs', 'metrics']; waiting on: ['checkout']; next: ('gate_checkout',)
+
+== checkout rejects (prefers its own fix) ==
+  runbook published: runbooks/inc-2041.md
+  findings from: ['deploys', 'logs', 'metrics']; waiting on: nothing; next: ()
+
+# Runbook INC-2041: checkout-api error rate above 5%
+
+## Findings
+- **deploys** (rules): payments-gateway v2.14.0 deployed at 11:58: lowered connection pool from 50 to 5
+- **logs** (rules): 2 payment-client timeouts and a retry storm
+- **metrics** (rules): payments p99 up 17x while checkout CPU is flat: dependency, not capacity
+
+## Gated fixes
+- [REJECTED] (checkout) Cap checkout retries at 2 with jitter to stop the retry storm
+- [APPROVED] (payments) Roll back payments-gateway to v2.13.x (restore pool size 50)
+DEMO OK
+
+== secret mission: read-only status page from the checkpoint ==
+Resolved: runbook published
+....                                                                     [100%]
+4 passed in 10.84s
+
+[exit code 0]
